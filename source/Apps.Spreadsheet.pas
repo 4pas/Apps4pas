@@ -1,4 +1,4 @@
-unit AtmtApp.SpreadSheet;
+unit Apps.Spreadsheet;
 
 {
     Remote control of spreadsheet application
@@ -7,7 +7,7 @@ unit AtmtApp.SpreadSheet;
 interface
 
 {
-    AutomateApp4Pas
+    Apps4pas
 
     Base class for spreadsheet automation
 }
@@ -15,7 +15,7 @@ interface
 
 uses
     System.UiTypes,
-    AtmtApp.OleApp;
+    Apps.OleApp;
 
 type
 

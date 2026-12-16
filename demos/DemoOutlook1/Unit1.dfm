@@ -1,8 +1,8 @@
 object FormDemo1: TFormDemo1
   Left = 0
   Top = 0
-  Caption = 'AutomateApp4pas'
-  ClientHeight = 328
+  Caption = 'Apps4pas Calendar Demo'
+  ClientHeight = 360
   ClientWidth = 613
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -18,7 +18,7 @@ object FormDemo1: TFormDemo1
     Left = 8
     Top = 145
     Width = 597
-    Height = 175
+    Height = 207
     Margins.Left = 8
     Margins.Top = 8
     Margins.Right = 8
@@ -28,7 +28,7 @@ object FormDemo1: TFormDemo1
     TabOrder = 0
     DesignSize = (
       597
-      175)
+      207)
     object ButtonTest: TButton
       Left = 24
       Top = 32
@@ -49,31 +49,41 @@ object FormDemo1: TFormDemo1
     end
     object ButtonCount: TButton
       Left = 24
-      Top = 94
+      Top = 126
       Width = 217
       Height = 25
       Caption = 'Count Outlook appointments'
-      TabOrder = 2
+      TabOrder = 3
       OnClick = ButtonCountClick
     end
     object ButtonExport: TButton
       Left = 24
-      Top = 125
+      Top = 157
       Width = 217
       Height = 25
       Caption = 'Export all Outlook appointments'
-      TabOrder = 3
+      TabOrder = 4
       OnClick = ButtonExportClick
     end
     object Memo1: TMemo
       Left = 256
       Top = 34
       Width = 321
-      Height = 116
+      Height = 148
       Anchors = [akLeft, akTop, akRight, akBottom]
       Lines.Strings = (
         'Memo1')
-      TabOrder = 4
+      ScrollBars = ssVertical
+      TabOrder = 5
+    end
+    object ButtonCalendars: TButton
+      Left = 24
+      Top = 94
+      Width = 217
+      Height = 25
+      Caption = 'Show Outlook calendars'
+      TabOrder = 2
+      OnClick = ButtonCalendarsClick
     end
   end
   object GroupBoxSettings: TGroupBox

@@ -1,7 +1,7 @@
 object FormDemo1: TFormDemo1
   Left = 0
   Top = 0
-  Caption = 'AutomateApp4pas'
+  Caption = 'Apps4pas Spreadsheet Demo'
   ClientHeight = 376
   ClientWidth = 613
   Color = clBtnFace
@@ -27,7 +27,6 @@ object FormDemo1: TFormDemo1
     Align = alClient
     Caption = 'Spreadsheet'
     TabOrder = 0
-    ExplicitHeight = 206
     DesignSize = (
       597
       223)
@@ -66,15 +65,15 @@ object FormDemo1: TFormDemo1
       TabOrder = 2
       OnClick = ButtonOpenClick
     end
-    object ButtonEditCell: TButton
+    object ButtonSetCellContent: TButton
       Left = 24
       Top = 143
       Width = 217
       Height = 25
       Hint = 'Edit cell E4 and set memo text to this cell.'
-      Caption = 'Edit cell content'
+      Caption = 'Set cell content'
       TabOrder = 3
-      OnClick = ButtonEditCellClick
+      OnClick = ButtonSetCellContentClick
     end
     object Memo1: TMemo
       Left = 256
@@ -83,7 +82,7 @@ object FormDemo1: TFormDemo1
       Height = 149
       Anchors = [akLeft, akTop, akRight, akBottom]
       Lines.Strings = (
-        'Memo1')
+        'Apps4pas!')
       ScrollBars = ssVertical
       TabOrder = 4
     end
@@ -133,6 +132,8 @@ object FormDemo1: TFormDemo1
       Height = 17
       Anchors = [akLeft, akTop, akRight]
       Caption = 'Show Application (while automating)'
+      Checked = True
+      State = cbChecked
       TabOrder = 1
       OnClick = CheckBoxShowAppClick
     end

@@ -5,8 +5,8 @@ interface
 uses
     Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
     Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
-    AtmtApp.Spreadsheet,
-    AtmtApp.SpreadsheetHoja;
+    Apps.Spreadsheet,
+    Apps.SpreadsheetHoja;
 
 
 type
@@ -15,7 +15,7 @@ type
     ButtonTest: TButton;
     ButtonVersion: TButton;
     ButtonOpen: TButton;
-    ButtonEditCell: TButton;
+    ButtonSetCellContent: TButton;
     Memo1: TMemo;
     GroupBoxSettings: TGroupBox;
     RadioGroupDriver: TRadioGroup;
@@ -26,7 +26,7 @@ type
     procedure ButtonTestClick(Sender: TObject);
     procedure ButtonVersionClick(Sender: TObject);
     procedure ButtonOpenClick(Sender: TObject);
-    procedure ButtonEditCellClick(Sender: TObject);
+    procedure ButtonSetCellContentClick(Sender: TObject);
     procedure ButtonGetContentClick(Sender: TObject);
     procedure CheckBoxShowAppClick(Sender: TObject);
     private
@@ -43,7 +43,7 @@ var
 implementation
 
 uses
-    AtmtApp.Utils;
+    Apps.Utils;
 
 {$R *.dfm}
 
@@ -121,16 +121,16 @@ begin
     end;
 end;
 
-procedure TFormDemo1.ButtonEditCellClick(Sender: TObject);
+procedure TFormDemo1.ButtonSetCellContentClick(Sender: TObject);
 var
     App: ISpreadsheetApp;
     Cell: ISpreadCell;
 begin
-    SetDesc(ButtonEditCell.Hint);
+    SetDesc(ButtonSetCellContent.Hint);
     App := ConnectToApp();
     //doc must be opened
     Cell := App.GetCell(3,4);
-    Cell.Text := Memo1.Text;
+    Cell.Text := Trim(Memo1.Text);
 end;
 
 

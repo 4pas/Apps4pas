@@ -1,22 +1,22 @@
-unit AtmtApp.SpreadsheetHoja;
+unit Apps.SpreadsheetHoja;
 
 {
-    AutomateApp4pas for automation via HojaCalc / Delphi-Spreadsheets unit
+    Apps4pas for automation via HojaCalc / Delphi-Spreadsheets unit
 }
 
 interface
 
 uses
-    AtmtApp.OleApp,
-    AtmtApp.Spreadsheet,
+    Apps.OleApp,
+    Apps.Spreadsheet,
     uHojaCalc;
 
 
 type
     //only need to include one unit with these definitions
-    ISpreadsheetApp = AtmtApp.Spreadsheet.ISpreadsheetApp;
-    ISpreadCell = AtmtApp.Spreadsheet.ISpreadCell;
-    TConnectResult = AtmtApp.OleApp.TConnectResult;
+    ISpreadsheetApp = Apps.Spreadsheet.ISpreadsheetApp;
+    ISpreadCell = Apps.Spreadsheet.ISpreadCell;
+    TConnectResult = Apps.OleApp.TConnectResult;
 
     TIHojaSpreadsheetApp = class(TISpreadsheetApp, ISpreadsheetApp)
     private
@@ -48,7 +48,7 @@ uses
     System.SysUtils,
     System.Variants,
     System.UiTypes,
-    AtmtApp.Utils;
+    Apps.Utils;
 
 type
     /// implementation for ISpreadCell via HojaCalc unit
@@ -87,7 +87,7 @@ begin
     Result := (FHoja as TIHojaSpreadsheetApp).FHojaCalc;
     if not Assigned(Result) or ((Result <> FHojaCalc) and Assigned(FHojaCalc)) then
       //this might happen if the document has been closed programmatically
-      raise EAtmtAppException.Create(EAtmtAppException.NO_DOCUMENT, 'hojacalc');
+      raise EAppsException.Create(EAppsException.NO_DOCUMENT, 'hojacalc');
 end;
 
 function TIHojaSpreadCell.PropGetText: string;

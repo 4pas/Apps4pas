@@ -1,7 +1,7 @@
-unit AtmtApp.Base;
+unit Apps.Base;
 
 {
-    AutomateApp4pas
+    Apps4pas
 
     Base classes
 }
@@ -9,10 +9,11 @@ unit AtmtApp.Base;
 interface
 
 uses
-    System.SysUtils;
+    System.SysUtils,
+    Apps.Support;
 
 type
-    EAtmtAppException = class(Exception)
+    EAppsException = class(Exception)
     public
         const UNKNOWN = $00000000;
         const NOT_AVAILABLE = $71C30001;        //eg not installed
@@ -31,6 +32,8 @@ type
         property ErrorCode: Integer read FErrorCode;
     end;
 
+    IStringList = Apps.Support.IStringList;     //TIStringList is there
+
 const
     SHOW_YES = True;
     SHOW_NO = False;
@@ -47,13 +50,13 @@ uses
 {! The exception is defined by AOurErrorCode @see GetErrMsgForCode
    @param AErrorMessagePrefix is added to the error message if not empty
 ------------------------------------------------------------------------------------------------------------------}
-constructor EAtmtAppException.Create(AOurErrorCode: Integer; AOleClassName: string; AErrorMessageAddon: string = '');
+constructor EAppsException.Create(AOurErrorCode: Integer; AOleClassName: string; AErrorMessageAddon: string = '');
 var
     ErrMsg: string;
 begin
     FOleClassName := AOleClassName;
     FErrorCode := AOurErrorCode;
-    if (AOurErrorCode = EAtmtAppException.UNKNOWN) and not AErrorMessageAddon.IsEmpty then
+    if (AOurErrorCode = EAppsException.UNKNOWN) and not AErrorMessageAddon.IsEmpty then
       ErrMsg := AErrorMessageAddon
     else begin
         ErrMsg := GetErrMsgForCode(AOurErrorCode);
@@ -65,19 +68,19 @@ end;
 
 {! Translate error code
 ------------------------------------------------------------------------------------------------------------------}
-function EAtmtAppException.GetErrMsgForCode(OurErrorCode: Integer): string;
+function EAppsException.GetErrMsgForCode(OurErrorCode: Integer): string;
 begin
     case OurErrorCode of
-        EAtmtAppException.NOT_AVAILABLE:
+        EAppsException.NOT_AVAILABLE:
             Result := Format('Automatable application is not installed on this computer (%s).', [FOleClassName]);
-        EAtmtAppException.CANNOT_CONNECT:
+        EAppsException.CANNOT_CONNECT:
             Result := Format('Cannot connect with application (%s).', [FOleClassName]);
-        EAtmtAppException.NO_DOCUMENT:
+        EAppsException.NO_DOCUMENT:
             Result := 'Operation is not possible. The document is not available anymore.';
         else
             begin
                 Result := 'An unidentified error occurred: ' + Self.Classname + ': ' + FOleClassName;
-                Assert(OurErrorCode = EAtmtAppException.UNKNOWN);
+                Assert(OurErrorCode = EAppsException.UNKNOWN);
             end;
     end;
 end;
@@ -86,8 +89,8 @@ end;
 { This can be used in an exception handler to catch known exceptions
   @param AErrorCodeForUnknownExceptions forces to throw an exception for other unknown exceptions
 ------------------------------------------------------------------------------------------------------------------}
-class procedure EAtmtAppException.RaiseForKnownExceptions(E: Exception; AOleClassName: string;
-  AErrorCodeForUnknownExceptions: Integer = EAtmtAppException.UNKNOWN);
+class procedure EAppsException.RaiseForKnownExceptions(E: Exception; AOleClassName: string;
+  AErrorCodeForUnknownExceptions: Integer = EAppsException.UNKNOWN);
 const
     ERR_INVALID_CLASS_STRING: HRESULT = HRESULT($800401F3);
 begin
@@ -95,12 +98,12 @@ begin
     begin
         if (E as EOleSysError).ErrorCode = ERR_INVALID_CLASS_STRING then
           //our error message is ignored in TApplication.ShowException with this construct:
-          //Exception.RaiseOuterException(EAtmtAppException.Create(EAtmtAppException.NOT_AVAILABLE, AOleClassName));
-          raise EAtmtAppException.Create(EAtmtAppException.NOT_AVAILABLE, AOleClassName);
+          //Exception.RaiseOuterException(EAppsException.Create(EAppsException.NOT_AVAILABLE, AOleClassName));
+          raise EAppsException.Create(EAppsException.NOT_AVAILABLE, AOleClassName);
     end
     //Throw error for unknown exceptions if AErrorCodeForUnknownExceptions is specified
-    else if not (E is EAtmtAppException) and (AErrorCodeForUnknownExceptions <> EAtmtAppException.UNKNOWN) then
-      raise EAtmtAppException.Create(AErrorCodeForUnknownExceptions, AOleClassName, E.Message + '(' + E.ClassName + ')');
+    else if not (E is EAppsException) and (AErrorCodeForUnknownExceptions <> EAppsException.UNKNOWN) then
+      raise EAppsException.Create(AErrorCodeForUnknownExceptions, AOleClassName, E.Message + '(' + E.ClassName + ')');
 end;
 
 

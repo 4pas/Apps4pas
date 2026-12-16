@@ -1,19 +1,19 @@
-unit AtmtApp.Utils;
+unit Apps.Utils;
 
 {
-    AutomateApp4pas
+    Apps4pas
 
-    Utils for ole automation
+    Utils for OLE automation
 }
 
 interface
 
 uses
-    AtmtApp.Base,
+    Apps.Base,
     System.SysUtils;
 
 type
-    EAtmtAppException = AtmtApp.Base.EAtmtAppException;
+    EAppsException = Apps.Base.EAppsException;
 
 function IsOleObjectAvailable(const AClassName: string): Boolean;
 function IsOleObjectActive(const AClassName: string; AForceAvailable: Boolean = False): Boolean;
@@ -53,7 +53,7 @@ begin
       Result := Succeeded(GetActiveObject(ClassID, nil, Unknown))
     else  //handle without catching EOleSysException Exception
       if AForceAvailable then
-        raise EAtmtAppException.Create(EAtmtAppException.NOT_AVAILABLE, AClassName);
+        raise EAppsException.Create(EAppsException.NOT_AVAILABLE, AClassName);
 end;
 
 
@@ -69,7 +69,7 @@ begin
           Result := GetActiveOleObject(AClassName);
     except on E: Exception do
         begin
-            EAtmtAppException.RaiseForKnownExceptions(E, AClassName);
+            EAppsException.RaiseForKnownExceptions(E, AClassName);
             raise;
         end;
     end;

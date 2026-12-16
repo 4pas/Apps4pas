@@ -1,7 +1,7 @@
-unit AtmtApp.OleApp;
+unit Apps.OleApp;
 
 {
-    AutomateApp4Pas
+    Apps4pas
 
     Base class for Ole Automation Apps
 }
@@ -11,11 +11,11 @@ interface
 
 uses
     System.SysUtils,
-    AtmtApp.Base;
+    Apps.Base;
 
 
 type
-    EAtmtAppException = AtmtApp.Base.EAtmtAppException;
+    EAppsException = Apps.Base.EAppsException;
 
 
     {$SCOPEDENUMS ON}
@@ -69,7 +69,7 @@ implementation
 
 uses
     System.Variants,
-    AtmtApp.Utils;
+    Apps.Utils;
 
 {
 ------------------------------------------------------------------------------------------------------------------}
@@ -117,7 +117,7 @@ begin
             VarClear(FOleApp);
             Assert(not IsInitialized());
             //try to find known exceptions, throw CANNOT_CONNECT for other
-            EAtmtAppException.RaiseForKnownExceptions(E, GetOleClassName(), EAtmtAppException.CANNOT_CONNECT);
+            EAppsException.RaiseForKnownExceptions(E, GetOleClassName(), EAppsException.CANNOT_CONNECT);
             raise;
         end;
     end;

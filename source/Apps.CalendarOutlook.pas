@@ -1,26 +1,28 @@
-unit AtmtApp.CalendarOutlook;
+unit Apps.CalendarOutlook;
 
 {
-    AutomateApp4pas for Outlook
+    Apps4pas for Outlook
 }
 
 interface
 
 uses
-    AtmtApp.OleApp,
-    AtmtApp.Calendar;
+    Apps.OleApp,
+    Apps.Calendar;
 
 type
     //only need to include one unit with these definitions
-    IRecipient = AtmtApp.Calendar.IRecipient;
-    IRecipientList = AtmtApp.Calendar.IRecipientList;
-    ICalendarApp = AtmtApp.Calendar.ICalendarApp;
-    ICalAppmtList = AtmtApp.Calendar.ICalAppmtList;
-    ICalAppmt = AtmtApp.Calendar.ICalAppmt;
-    TConnectResult = AtmtApp.OleApp.TConnectResult;
+    IRecipient = Apps.Calendar.IRecipient;
+    IRecipientList = Apps.Calendar.IRecipientList;
+    ICalendarApp = Apps.Calendar.ICalendarApp;
+    ICalAppmtList = Apps.Calendar.ICalAppmtList;
+    ICalAppmt = Apps.Calendar.ICalAppmt;
+    TConnectResult = Apps.OleApp.TConnectResult;
 
 
     TIOutlookCalendarApp = class(TICalendarApp, ICalendarApp)
+    private
+        function GetMapiNamespace(): OleVariant;
     protected
         class function GetOleClassName(): string; override;
     protected   //public via interface
@@ -29,9 +31,8 @@ type
         function IsVisible(): Boolean; override;
         procedure SetVisible(AVisible: Boolean); override;
         //ICalendarApp
-        function GetAppointments(): ICalAppmtList; override;
-        function GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
-          AIncludeRecurring: Boolean): ICalAppmtList; override;
+        function GetCalendars(): ICalendarList; override;
+        function GetDefaultCalendar: ICalendar; override;
     end;
 
 implementation
@@ -41,15 +42,17 @@ uses
     System.Classes,
     System.Variants,
     System.DateUtils,
+    System.Generics.Collections,
     Soap.EncdDecd,
-    Mv.LibBase;         //HexToBytes
+    Apps.Support;
 
 
 type
     /// Outlook implementation for ICalAppmtList
+    /// This is a wrapper for https://learn.microsoft.com/en-us/office/vba/api/outlook.items
     TIOutlookCalAppmtList = class(TInterfacedObject, ICalAppmtList)
     private
-        FItems: OleVariant;
+        FItems: OleVariant;     //holds https://learn.microsoft.com/en-us/office/vba/api/outlook.items
     protected   //public via interface
         function Count(): Integer;
         function GetItem(AIndex: Integer): ICalAppmt;
@@ -59,9 +62,10 @@ type
     end;
 
     /// Outlook implementation for ICalAppmt
+    /// This is a wrapper for https://learn.microsoft.com/en-us/office/vba/api/outlook.appointmentitem
     TIOutlookCalAppmt = class(TICalAppmt, ICalAppmt)
     private
-        FAppmtItem: OleVariant;
+        FAppmtItem: OleVariant;     //holds https://learn.microsoft.com/en-us/office/vba/api/outlook.appointmentitem
     protected   //public via interface
         function GetAttendees(): IRecipientList; override;
         function PropGetStartTime: TDateTime; override;
@@ -78,9 +82,10 @@ type
     end;
 
     /// Outlook implementation for IRecipientList
+    /// This is a wrapper for https://learn.microsoft.com/en-us/office/vba/api/outlook.appointmentitem.recipients
     TIOutlookRecipientList = class(TInterfacedObject, IRecipientList)
     private
-        FOutlookRecipients: OleVariant;
+        FOutlookRecipients: OleVariant;     //holds https://learn.microsoft.com/en-us/office/vba/api/outlook.appointmentitem.recipients
     protected   //public via interface
         function Count(): Integer;
         function GetItem(AIndex: Integer): IRecipient;
@@ -89,9 +94,10 @@ type
     end;
 
     /// Outlook implementation for IRecipient
+    /// This is a wrapper for https://learn.microsoft.com/en-us/office/vba/api/outlook.recipient
     TIOutlookRecipient = class(TInterfacedObject, IRecipient)
     private
-        FRecipient: OleVariant;
+        FRecipient: OleVariant;     //holds https://learn.microsoft.com/en-us/office/vba/api/outlook.recipient
     protected   //public via interface
         function PropGetName: string;
         function PropGetEmail: string;
@@ -99,12 +105,45 @@ type
         constructor Create(AOutlookRecipient: OleVariant);
     end;
 
+    /// Outlook implementation for ICalendar
+    /// This is a wrapper for https://learn.microsoft.com/en-us/office/vba/api/outlook.folder with Calendar items
+    TIOutlookCalendar = class(TInterfacedObject, ICalendar)
+    private
+        FCalendar: OleVariant;     //holds https://learn.microsoft.com/en-us/office/vba/api/outlook.folder
+    protected   //public via interface
+        function GetName(): string;
+        function GetAppointments(): ICalAppmtList;
+        function GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
+          AIncludeRecurring: Boolean): ICalAppmtList;
+    public
+        constructor Create(AOutlookCalendar: OleVariant);
+    end;
+
+    /// Outlook implementation for ICalendarList
+    TIOutlookCalendarList = class(TInterfacedObject, ICalendarList)
+    private
+        FCalendarFolders: TList<OleVariant>;    //List of folder objects: https://learn.microsoft.com/en-us/office/vba/api/outlook.folder
+    protected   //public via interface
+        function Count(): Integer;
+        function GetItem(AIndex: Integer): ICalendar;
+        function GetByName(AName: string): ICalendar;
+        function GetNames(): IStringList;
+        property Items[Index: Integer]: ICalendar read GetItem; default;
+    public
+        constructor Create(ADefaultCalendar: OleVariant; AFolderListArray: array of OleVariant);
+        destructor Destroy; override;
+    end;
+
+
 
 const
     OUTLOOK_OLE_CLASSNAME = 'Outlook.Application';
     //MSWORD_OLE_CLASSNAME = 'Word.Application';
 
     olFolderCalendar = 9;
+
+    //https://learn.microsoft.com/de-de/office/vba/api/outlook.olitemtype
+    olAppointmentItem = 1;
 
 {*****************************************************************************************************************}
 {$region 'TIOutlookCalAppmtList'}
@@ -324,7 +363,7 @@ begin
     Result := TIOutlookCalAppmt.CalcGlobalUniqueId(PropGetGlobalId, PropGetStartTime, FAppmtItem.IsRecurring);
 end;
 
-/// returns a string, that should not exceed 110 chars
+/// returns a string, that will not exceed 110 chars
 class function TIOutlookCalAppmt.CalcGlobalUniqueId(const AGlobalAppointmentId: string;
   const AStartDate: TDateTime; const AIsRecurringAppointment: Boolean): string;
 var
@@ -409,6 +448,115 @@ end;
 {$endregion}
 
 
+{*****************************************************************************************************************}
+{$region 'TIOutlookCalendar'}
+{*****************************************************************************************************************}
+
+/// @param AOutlookCalendar
+constructor TIOutlookCalendar.Create(AOutlookCalendar: OleVariant);
+begin
+    FCalendar := AOutlookCalendar;
+end;
+
+// see https://www.delphipraxis.net/190615-outlook-kalender-auslesen.html
+/// For recurring items only the master item is delivered
+function TIOutlookCalendar.GetAppointments: ICalAppmtList;
+begin
+    Result := GetFilteredAppointments(-1, -1, RECURRING_NO);
+end;
+
+function TIOutlookCalendar.GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
+  AIncludeRecurring: Boolean): ICalAppmtList;
+begin
+    Result := TIOutlookCalAppmtList.Create(FCalendar, AFrom, ATo, AIncludeRecurring);
+end;
+
+function TIOutlookCalendar.GetName: string;
+begin
+    Result := FCalendar.Name;
+end;
+
+{$endregion}
+
+{*****************************************************************************************************************}
+{$region 'TIOutlookCalendarList'}
+{*****************************************************************************************************************}
+
+
+constructor TIOutlookCalendarList.Create(ADefaultCalendar: OleVariant; AFolderListArray: array of OleVariant);
+var
+    Folder: OleVariant;
+    FolderList: OleVariant;
+    I: Integer;
+    J: Integer;
+begin
+    //should be save TList.CleanupInstance takes care of Variants
+    FCalendarFolders := TList<OleVariant>.Create();
+    FCalendarFolders.Add(ADefaultCalendar);
+    //FCalendarFolders[0] is the default calendar by definition
+
+    for I := Low(AFolderListArray) to High(AFolderListArray) do
+    begin
+        // Loop through calendars
+        FolderList := AFolderListArray[I].Folders;
+        for J := 1 to FolderList.Count do    //this is one-based in Outlook
+        begin
+            Folder := FolderList.Item(J);
+            //Debug-CdShowMessage(IntToStr(I) + Folder.Name);
+            if Folder.DefaultItemType = olAppointmentItem then
+              FCalendarFolders.Add(Folder);
+        end;
+    end;
+end;
+
+destructor TIOutlookCalendarList.Destroy;
+begin
+    FreeAndNil(FCalendarFolders);
+    inherited;
+end;
+
+function TIOutlookCalendarList.Count: Integer;
+begin
+    Result := FCalendarFolders.Count;
+end;
+
+//empty AName returns default Calendar (=GetItem(0))
+function TIOutlookCalendarList.GetByName(AName: string): ICalendar;
+var
+    I: Integer;
+    Cal: ICalendar;
+begin
+    if AName.IsEmpty then
+      Result := GetItem(0);
+
+    for I := 0 to Count() - 1 do
+    begin
+        Cal := GetItem(I);
+        if Cal.Name = AName then
+        begin
+            Result := Cal;
+            Break;
+        end;
+    end;
+end;
+
+function TIOutlookCalendarList.GetItem(AIndex: Integer): ICalendar;
+begin
+    Result := TIOutlookCalendar.Create(FCalendarFolders[AIndex]);
+end;
+
+function TIOutlookCalendarList.GetNames: IStringList;
+var
+    I: Integer;
+begin
+    Result := TIStringList.Create;
+    for I := 0 to Count() - 1 do
+      Result.Add(GetItem(I).Name);
+end;
+
+{$endregion}
+
+
 class function TIOutlookCalendarApp.GetOleClassName: string;
 begin
     Result := OUTLOOK_OLE_CLASSNAME;
@@ -430,27 +578,37 @@ begin
     OleApp.Visible := AVisible;
 end;
 
-// see https://www.delphipraxis.net/190615-outlook-kalender-auslesen.html
-/// For recurring items only the master item is delivered
-function TIOutlookCalendarApp.GetAppointments: ICalAppmtList;
-begin
-    Result := GetFilteredAppointments(-1, -1, RECURRING_NO);
-end;
-
-
-function TIOutlookCalendarApp.GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
-  AIncludeRecurring: Boolean): ICalAppmtList;
-var
-    NameSpace: OleVariant;
-    Calendar: OleVariant;
+// returns https://learn.microsoft.com/de-de/office/vba/api/outlook.namespace
+function TIOutlookCalendarApp.GetMapiNamespace: OleVariant;
 begin
     //https://learn.microsoft.com/de-de/office/vba/api/outlook.namespace
-    NameSpace := OleApp.GetNameSpace('MAPI');
+    Result := OleApp.GetNameSpace('MAPI');
+end;
+
+// This returns the default calendar and any sub calendar of this calendar
+function TIOutlookCalendarApp.GetCalendars: ICalendarList;
+var
+    Namespace: OleVariant;
+begin
+    //I did not found a good documentation regarding multiple calendars. This results from try and error.
+    //I think this function should return the calendars the user created in Outlook - these seem to be
+    //subfolders of GetDefaultFolder(olFolderCalendar)
+
+    Namespace := GetMapiNamespace();
+    Result := TIOutlookCalendarList.Create(
+      Namespace.GetDefaultFolder(olFolderCalendar),     //default folder
+      [Namespace.GetDefaultFolder(olFolderCalendar)]);  //sub folder list
+end;
+
+//faster
+function TIOutlookCalendarApp.GetDefaultCalendar: ICalendar;
+begin
     //https://learn.microsoft.com/en-us/office/vba/api/outlook.namespace.getdefaultfolder
     //returns https://learn.microsoft.com/en-us/office/vba/api/outlook.folder
-    Calendar := Namespace.GetDefaultFolder(olFolderCalendar);
-    Result := TIOutlookCalAppmtList.Create(Calendar, AFrom, ATo, AIncludeRecurring);
+    Result := TIOutlookCalendar.Create(GetMapiNamespace().GetDefaultFolder(olFolderCalendar));
 end;
+
+
 
 
 

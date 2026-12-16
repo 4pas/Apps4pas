@@ -5,8 +5,8 @@ interface
 uses
     Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
     Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
-    AtmtApp.Calendar,
-    AtmtApp.CalendarOutlook;
+    Apps.Calendar,
+    Apps.CalendarOutlook;
 
 
 type
@@ -20,14 +20,17 @@ type
     GroupBoxSettings: TGroupBox;
     RadioGroupDriver: TRadioGroup;
     CheckBoxShowApp: TCheckBox;
+    ButtonCalendars: TButton;
     procedure ButtonTestClick(Sender: TObject);
     procedure ButtonVersionClick(Sender: TObject);
     procedure ButtonCountClick(Sender: TObject);
     procedure ButtonExportClick(Sender: TObject);
+    procedure ButtonCalendarsClick(Sender: TObject);
     private
         FApp: ICalendarApp;
         function GetDriverClass(): TICalendarAppClass;
         function ConnectToApp(): ICalendarApp;
+        procedure PrintCalendar(ACalendar: ICalendar);
     public
     end;
 
@@ -37,8 +40,8 @@ var
 implementation
 
 uses
-    AtmtApp.Utils,
-    Mv.LibBase;
+    Apps.Utils,
+    Apps.Support;
 
 {$R *.dfm}
 
@@ -88,46 +91,89 @@ begin
     ShowMessage(ConnectToApp().GetVersion());
 end;
 
+procedure TFormDemo1.ButtonCalendarsClick(Sender: TObject);
+var
+    App: ICalendarApp;
+    Calendars: ICalendarList;
+    I: Integer;
+begin
+    App := ConnectToApp();
+    Calendars := App.Calendars;
+
+    Memo1.Lines.BeginUpdate;
+    try
+        Memo1.Lines.Clear;
+        Memo1.Lines.Add(Format('Found %d calendar(s):', [Calendars.Count]));
+        Memo1.Lines.Add('----------------------');
+        for I := 0 to Calendars.Count - 1 do
+          Memo1.Lines.Add(Calendars[I].Name);
+    finally
+        Memo1.Lines.EndUpdate;
+    end;
+end;
+
 procedure TFormDemo1.ButtonCountClick(Sender: TObject);
 var
     App: ICalendarApp;
     Appointments: ICalAppmtList;
+    Cals: ICalendarList;
+    I: Integer;
+    Total: Integer;
 begin
     App := ConnectToApp();
-    Appointments := App.GetAppointments();
-    ShowMessage(Format('%d appointments', [Appointments.Count]));
+    Cals := App.GetCalendars();
+    Total := 0;
+
+    Memo1.Lines.Clear;
+    for I := 0 to Cals.Count - 1 do
+    begin
+        Appointments := Cals[I].GetAppointments();
+        Memo1.Lines.Add(Format('%s: %d appointments', [Cals[I].Name, Appointments.Count]));
+        Inc(Total, Appointments.Count);
+    end;
+    ShowMessage(Format('Total: %d appointments', [Total]));
 end;
 
 procedure TFormDemo1.ButtonExportClick(Sender: TObject);
 var
     App: ICalendarApp;
+    Cals: ICalendarList;
+    I: Integer;
+begin
+    App := ConnectToApp();
+    Cals := App.GetCalendars();
+
+    Memo1.Lines.Clear;
+    for I := 0 to Cals.Count - 1 do
+      PrintCalendar(Cals[I]);
+end;
+
+procedure TFormDemo1.PrintCalendar(ACalendar: ICalendar);
+var
     Appointments: ICalAppmtList;
     Appmt: ICalAppmt;
     I: Integer;
     S: string;
+    Addon: string;
 begin
-    App := ConnectToApp();
-    Appointments := App.GetAppointments();
-    Memo1.Lines.Clear;
-    Memo1.Lines.Add(Format('Found %d appointments:', [Appointments.Count]));
-    Memo1.Lines.Add(Format('----------------------', [Appointments.Count]));
-
+    Appointments := ACalendar.GetAppointments();
     Memo1.Lines.BeginUpdate;
     try
+        Memo1.Lines.Add(Format('Found %d appointments in ''%s'':', [Appointments.Count, ACalendar.Name]));
+        Memo1.Lines.Add('----------------------');
+
         for I := 0 to Appointments.Count - 1 do
         begin
             Appmt := Appointments[I];
             S := '* ' + Appmt.ToString();
-            S := S + '(';
-            S := ECat('Location: ', Appmt.Location);
-            S := Cat(S, ECat('ID: ', Appmt.GlobalId), ', ');
-            S := S + ')';
+            Addon := ECat('Location: ', Appmt.Location);
+            Addon := Cat(AddOn, ECat('ID: ', Appmt.GlobalId), ', ');
+            S := S + '(' + Addon + ')';
             Memo1.Lines.Add(S);
         end;
     finally
         Memo1.Lines.EndUpdate;
     end;
-
 end;
 
 

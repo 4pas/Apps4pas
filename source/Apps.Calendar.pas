@@ -1,4 +1,4 @@
-unit AtmtApp.Calendar;
+unit Apps.Calendar;
 
 {
     Remote control of calendar application
@@ -7,18 +7,19 @@ unit AtmtApp.Calendar;
 interface
 
 {
-    AutomateApp4Pas
+    Apps4pas
 
     Base class for calendar automation
 }
 
 
 uses
-    AtmtApp.Base,
-    AtmtApp.OleApp;
+    Apps.Base,
+    Apps.OleApp,
+    Apps.Support;
 
 type
-    EAtmtAppException = AtmtApp.Base.EAtmtAppException;
+    EAppsException = Apps.Base.EAppsException;
 
 
     /// Attendee of an appointment or recipient of an email
@@ -65,27 +66,48 @@ type
         property Items[Index: Integer]: ICalAppmt read GetItem; default; // write Put;
     end;
 
-
-    ICalendarApp = interface(IOleApp)
-        //function IsInstalled(): Boolean;  via IOleApp
+    /// calendar
+    ICalendar = interface
+        function GetName(): string;
+        /// Gets the list of all appointments in this calendar
         function GetAppointments(): ICalAppmtList;
+        /// Gets a filtered list of all appointments in this calendar
         function GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
           AIncludeRecurring: Boolean): ICalAppmtList;
+        property Name: string read GetName;
+    end;
+
+    /// list of calendars
+    ICalendarList = interface
+        function Count(): Integer;
+        function GetItem(AIndex: Integer): ICalendar;
+        /// Return calendar by name. Empty AName returns default calendar
+        function GetByName(AName: string): ICalendar;
+        function GetNames(): IStringList;
+        property Items[Index: Integer]: ICalendar read GetItem; default;
+    end;
+
+    /// App that represents a calendar (eg Outlook Calendar)
+    ICalendarApp = interface(IOleApp)
+        function GetCalendars(): ICalendarList;
+        function GetDefaultCalendar(): ICalendar;
+        property DefaultCalendar: ICalendar read GetDefaultCalendar;
+        property Calendars: ICalendarList read GetCalendars;
+        //function IsInstalled(): Boolean;  via IOleApp
     end;
 
 
     /// Base class for calendars
     TICalendarApp = class(TIOleApp, ICalendarApp)
     protected   //public via interface
-        function GetAppointments(): ICalAppmtList; virtual; abstract;
-        function GetFilteredAppointments(AFrom: TDateTime; ATo: TDateTime;
-          AIncludeRecurring: Boolean): ICalAppmtList; virtual; abstract;
+        function GetCalendars(): ICalendarList; virtual; abstract;
+        function GetDefaultCalendar(): ICalendar; virtual;
     end;
 
     TICalendarAppClass = class of TICalendarApp;
 
     /// Base functions
-    TICalAppmt= class abstract(TInterfacedObject, ICalAppmt)
+    TICalAppmt = class abstract(TInterfacedObject, ICalAppmt)
     public
         function ToString(): string; override;
     protected   //public via interface
@@ -111,6 +133,21 @@ implementation
 uses
     System.SysUtils,
     System.DateUtils;
+
+{ TICalendarApp }
+
+// Fallback implementation: get first calendar or throw exception
+function TICalendarApp.GetDefaultCalendar(): ICalendar;
+var
+    Cals: ICalendarList;
+begin
+    Cals := GetCalendars;
+    if Cals.Count = 0 then
+      raise Exception.Create('No calendars found')
+    else
+      Result := Cals[0];
+end;
+
 
 { TICalAppmt }
 
