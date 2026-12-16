@@ -6,3 +6,5 @@ tests/Iban4PasTests.res
 *.local
 tests/Win32/Debug/dunit.ini
 __history
+/demos/DemoSpreadsheet1/Win32/Debug/*.exe
+/demos/DemoOutlook1/Win32/Debug/DemoOutlook1.exe
