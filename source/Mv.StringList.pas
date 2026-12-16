@@ -295,12 +295,8 @@ end;
 class function TIStringList.CreateIgnoreDuplicates(): IStringList;
 begin
     Result := TIStringList.Create();
-    try
-        Result.Sorted := True;   //notwendig für Duplicates !
-        Result.Duplicates := dupIgnore;
-    except
-        FreeAndNil(Result);
-    end;
+    Result.Sorted := True;   //notwendig für Duplicates !
+    Result.Duplicates := dupIgnore;
 end;
 
 { Only with Sorted + Ignoreduplicates internally the fast Hashed-StringList is used
