@@ -44,7 +44,8 @@ uses
     System.DateUtils,
     System.Generics.Collections,
     Soap.EncdDecd,
-    Apps.Support;
+    Apps.Support,
+    MvBase.StringList;
 
 
 type
