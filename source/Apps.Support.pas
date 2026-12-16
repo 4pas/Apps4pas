@@ -10,20 +10,19 @@ interface
 
 uses
     System.SysUtils,
-    Mv.LibBase,
-    Mv.StringList;
+    MvBase.Lib,
+    Mv.StringListIntf;      //we must not expose MvBase.StringList
 
 type
-    IStringList = Mv.StringList.IStringList;
-    TIStringList = Mv.StringList.TIStringList;
+    IStringList = Mv.StringListIntf.IStringList;
 
 const
     Cat: function(const AStr1, AStr2, AConcatenator: string): string
-      = Mv.LibBase.Cat;
+      = MvBase.Lib.Cat;
     ECat: function (const AStr1, AStr2: string; AConcatenator: string = ''): string
-      = Mv.LibBase.ECat;
+      = MvBase.Lib.ECat;
     HexToBytes: function (AValue: string): TBytes
-      = Mv.LibBase.HexToBytes;
+      = MvBase.Lib.HexToBytes;
 
 
 
